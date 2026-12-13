@@ -13,8 +13,11 @@ const keepsSnapTones = (v) => { const [a = 0, b = 0] = String(v || "0").split(".
 // sections: [[type, data]] to flash; imageBytes: the whole image (to tell what it installs), or target given.
 // backupNow(): makes and saves a backup, true when saved. say(text), progress(name, done, total)
 // Returns { mode, wiped } or null when cancelled.
-export async function changeFirmware(ctx, { sections, imageBytes, target, backupNow, say, progress }) {
+// board: the image's (inspect's `board`), checked against the pedal's before anything is sent.
+export async function changeFirmware(ctx, { sections, imageBytes, target, board, backupNow, say, progress }) {
   const { state } = ctx;
+  board ??= imageBytes ? F.inspect(imageBytes).board : undefined;
+  const gp50 = state.pedal?.board === "gp50";     // OpenGP50: the storage wipes below use the GP-5's map; not on a GP-50
   target ??= imageKind(imageBytes);
   const cur = currentKind(state.pedal);
   const changing = !!(target.kind && target.kind !== cur && (cur || state.pedal?.mode === F.MODE_STOCK));
@@ -34,14 +37,14 @@ export async function changeFirmware(ctx, { sections, imageBytes, target, backup
     if (answer === "backup" && !(await backupNow())) return null;
   }
   let wiped = false;
-  if (changing && state.pedal?.mode === F.MODE_OPEN) {          // wipe now, while OpenGP5 can still do it
+  if (changing && !gp50 && state.pedal?.mode === F.MODE_OPEN) {          // wipe now, while OpenGP5 can still do it
     say("Clearing the pedal's storage");
     const r = await ctx.withLink("Clearing storage", (link) => wipeStorage(link, { forStock: target.kind === "stock" }));
     say(`  ${r.erased} sectors cleared${r.refused ? ` (${r.refused} outside this platform's reach)` : ""}${target.kind === "stock" ? (r.valetonReady ? ", Valeton's preset table ready" : ", Valeton's preset table not written (older platform)") : ""}`);
     wiped = true;
   }
-  const mode = await ctx.withPorts("Flashing", (ports) => F.flash(ports, sections, say, progress));
-  if (changing && !wiped && cur === "stock" && target.kind !== "stock") {   // from stock: clear what Valeton left
+  const mode = await ctx.withPorts("Flashing", (ports) => F.flash(ports, sections, say, progress, board));
+  if (changing && !gp50 && !wiped && cur === "stock" && target.kind !== "stock") {   // from stock: clear what Valeton left
     for (let k = 0; k < 40 && !(state.pedal?.mode === F.MODE_OPEN && state.pedal.firmware && state.link); k++) await sleep(500);
     if (state.pedal?.mode === F.MODE_OPEN && state.link) {
       say("Clearing what Valeton's firmware left in the storage");

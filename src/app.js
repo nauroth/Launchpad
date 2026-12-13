@@ -254,6 +254,8 @@ async function dropLink() {
 
 // ------------------------------------------------------------------ finding the pedal
 
+const GP50_VIEWS = ["home", "flash"];
+
 let polling = false;
 async function poll() {
   if (polling || state.busy || !state.ports) return;
@@ -272,7 +274,11 @@ async function pollLocked() {
     state.params = null;                                    // the Live page's description (OpenGP5 1.0 firmwares)
     state.pedalSerial = (state.pedalSerial || 0) + 1;       // views drop drafts that belong to another pedal
     render();
-    if (d && d.mode === MODE_OPEN) {
+    if (d && d.board === "gp50") {
+      // OpenGP50: a GP-50. Nothing is read from it yet: Launchpad's reads and writes know the GP-5's flash and
+      // firmware, so on a GP-50 it only flashes images built for the GP-50 (REQ-ID-2).
+      if (!GP50_VIEWS.includes(state.view)) { state.view = "home"; render(); }
+    } else if (d && d.mode === MODE_OPEN) {
       state.link = await state.ports.open(d.name);
       state.identifying = 0.01; render();
       state.pedal.firmware = await identify(state.link, (f) => { state.identifying = f; renderConn(); });
@@ -353,6 +359,11 @@ function renderConn() {
     text = state.reading ? `Reading ${state.reading}…`
       : state.identifying > 0.011 && state.identifying < 1 ? `Reading the pedal… ${Math.round(state.identifying * 100)}%`
       : "Reading the pedal…";
+  }
+  else if (p.board === "gp50") {                                 // OpenGP50: what a GP-50 runs, nothing read from it
+    dot = p.mode === MODE_LOADER ? "busy" : "on";
+    text = p.mode === MODE_OPEN ? "GP-50 · OpenGP50 firmware" : p.mode === MODE_STOCK ? "GP-50 · Valeton firmware"
+      : p.mode === MODE_LOADER ? "GP-50 in update mode" : "GP-50 isn't answering";
   }
   else if (p.mode === MODE_OPEN) {                                // the platform is in the pedal panel
     dot = "on"; text = (p.firmware?.title ?? "OpenGP5 firmware") + (isBluetooth(p.name) ? " · Bluetooth" : "");
@@ -442,7 +453,9 @@ function render() {
   document.title = v.id === "home" ? "OpenGP5 Launchpad" : `${v.title} · OpenGP5 Launchpad`;
   // only the sections the pedal can use (a view's available(state)); the open one stays, so it never vanishes under you.
   // A view's look(state) can change its rail icon and colour (Presets: Dreamcatcher's or Valeton's).
-  $("rail").innerHTML = VIEWS.filter((x) => x.id === v.id || !x.available || x.available(state)).map((x) => {
+  // OpenGP50: on a GP-50 only Home and Flash, whose flashing checks the image's board; the rest know only the GP-5.
+  const gp50 = state.pedal?.board === "gp50";
+  $("rail").innerHTML = VIEWS.filter((x) => x.id === v.id || (gp50 ? GP50_VIEWS.includes(x.id) : !x.available || x.available(state))).map((x) => {
     const l = { icon: x.icon, world: x.world, ...(x.look?.(state) || {}) };
     return `<button class="${l.world || ""}" data-view="${x.id}" ${x.id === v.id ? 'aria-current="page"' : ""}
       >${icon(l.icon, 20)}<span class="label">${esc(x.rail || x.title)}</span></button>`;

@@ -154,7 +154,7 @@ export default {
       const say = (t) => { ui.log.push(t); const l = document.querySelector(".log"); if (l) { l.textContent = ui.log.join("\n"); l.scrollTop = 1e9; } else ctx.render(); };
       let lastDraw = 0;
       try {
-        const r = await changeFirmware(ctx, { sections: c.info.sections, target, backupNow: () => backupNow(ctx), say, progress: (name, done, total) => {
+        const r = await changeFirmware(ctx, { sections: c.info.sections, target, board: c.info.board, backupNow: () => backupNow(ctx), say, progress: (name, done, total) => {
           ui.progress = { label: `Writing ${name}: ${done} of ${total}`, f: done / total };
           const now = Date.now(); if (now - lastDraw > 120 || done === total) { lastDraw = now; const pr = document.querySelector("progress"); if (pr) { pr.value = done / total; pr.previousElementSibling.textContent = ui.progress.label; } }
         } });

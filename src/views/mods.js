@@ -51,7 +51,7 @@ export default {
     const flashIt = async (sections, target, done) => {
       ui.log = []; ui.result = null; ui.progress = { label: "Starting", f: 0 }; ctx.render();
       try {
-        const r = await changeFirmware(ctx, { sections, target, backupNow: () => backupNow(ctx),
+        const r = await changeFirmware(ctx, { sections, target, board: "gp5", backupNow: () => backupNow(ctx),
           say: (t) => ui.log.push(t),
           progress: (name, n, total) => { ui.progress = { label: `Writing ${name}: ${n} of ${total}`, f: n / total }; const p = document.querySelector("progress"); if (p) p.value = n / total; } });
         if (r) ui.result = { ok: true, text: done };

@@ -33,7 +33,7 @@ test("flashes real images and recognises them from their code", async () => {
   const p = new SimPedal({ firmware: "nam" });
   for (const [file, kind] of [["GP-5_dreamcatcher.bin", "dreamcatcher"], ["GP-5_nam-loader.bin", "nam"]]) {
     const { sections } = F.inspect(new Uint8Array(readFileSync(FW(file))));
-    const mode = await F.flash(p, sections, () => {}, null);
+    const mode = await F.flash(p, sections, () => {}, null, "gp5");
     assert.equal(mode, MODE_OPEN);
     const link = await p.open((await locate(p)).name);
     assert.equal((await identify(link)).kind, kind);

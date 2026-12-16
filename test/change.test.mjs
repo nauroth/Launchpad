@@ -49,10 +49,24 @@ test("cancel: nothing happens", async () => {
 
 test("back to Valeton: area wiped, order table 0..99", async () => {
   const { p, ctx } = await setup();
-  const r = await changeFirmware(ctx, { target: { kind: "stock", title: "Valeton's firmware" }, sections: F.inspect(FW("GP-5_nam-loader.bin")).sections.filter(([t]) => t === 0x63),
+  const r = await changeFirmware(ctx, { target: { kind: "stock", title: "Valeton's firmware" }, sections: F.inspect(FW("GP-5_nam-loader.bin")).sections.filter(([t]) => t === 0x63), board: "gp5",
     backupNow: async () => true, say: () => {} });
   assert.equal(r.wiped, true);
   assert.deepEqual(Array.from(p.flash.subarray(0x170000, 0x170064)), Array.from({ length: 100 }, (_, i) => i));
   assert.ok(p.flash.subarray(0x170064, 0x18A000).every((v) => v === 0xFF));
   assert.ok(p.flash.subarray(0x13F000, 0x170000).every((v) => v === 0xFF));
+});
+
+test("OpenGP50: a GP-50 is found as one; nothing is wiped and a GP-5 image is refused", async () => {
+  const { p, ctx } = await setup();
+  const base = p.names.bind(p);
+  p.names = async () => (await base()).map((n) => n.replace(/OpenGP5|GP-5/g, (m) => (m === "OpenGP5" ? "OpenGP50" : "GP-50")));
+  const d = await locate(p);
+  assert.equal(d.board, "gp50");
+  ctx.state.pedal = { ...d, firmware: ctx.state.pedal.firmware };      // still NAM Loader: on a GP-5 this would wipe
+  const before = p.flash.slice(0x13F000, 0x18A000);
+  await assert.rejects(changeFirmware(ctx, { imageBytes: FW("GP-5_dreamcatcher.bin"), sections: F.inspect(FW("GP-5_dreamcatcher.bin")).sections,
+    backupNow: async () => true, say: () => {} }), /is a GP-50/);
+  assert.deepEqual(p.flash.slice(0x13F000, 0x18A000), before);
+  assert.equal(p.sentCmds.includes("17,111"), false);                    // never asked to restart into update mode
 });

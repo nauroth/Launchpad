@@ -1,3 +1,4 @@
+// Copied from OpenGP5's docs/remote/lib/device.js by scripts/sync-libs.mjs: change it there.
 // The connected pedal: what it is running, and the reads and writes Launchpad does over the OpenGP5 platform's
 // USB commands (platform/nds32/main.c: 7E 05 read flash, 7E 07 erase / 7E 08 program the store and data areas).
 import { readPedalMeta, kindOf } from "./fwmeta.js";
@@ -110,7 +111,7 @@ function platformAt(code, v) {
   return v >= 0 ? new TextDecoder().decode(code.subarray(v + 8, v + 20)).split("\0")[0] : null;
 }
 
-// Find the pedal: { name, mode } (mode: MODE_OPEN / MODE_STOCK / MODE_LOADER / MODE_SILENT), or null.
+// Find the pedal: { name, mode, board } (mode: MODE_OPEN / MODE_STOCK / MODE_LOADER / MODE_SILENT), or null.
 export async function locate(ports) {
   const [name, mode] = await find(ports);
   return name ? { name, mode, board: boardOfPort(name) } : null;     // OpenGP50: board "gp5" or "gp50"

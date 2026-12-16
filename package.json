@@ -1,7 +1,7 @@
 {
   "name": "opengp5-launchpad",
   "productName": "OpenGP5 Launchpad",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Flash, manage and back up a Valeton GP-5 running stock or OpenGP5 firmware.",
   "main": "main.js",
   "type": "commonjs",
@@ -10,9 +10,11 @@
     "start": "electron .",
     "icon": "electron scripts/icon.cjs",
     "test": "node --test test/*.test.mjs",
-    "dist:mac": "electron-builder --mac",
+    "sync": "node scripts/sync-libs.mjs",
+    "dist:mac": "electron-builder --mac --arm64 --x64",
     "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux"
+    "dist:linux": "electron-builder --linux",
+    "dist:release": "npm run dist:mac && npm run dist:win && npm run dist:linux && node scripts/check-dist.mjs && node scripts/release-files.mjs"
   },
   "build": {
     "appId": "io.github.opengp5.launchpad",
@@ -22,6 +24,7 @@
       "services.js",
       "preload.js",
       "valeton.cjs",
+      "updatefile.cjs",
       "src/**/*",
       "!src/_dev{,/**}",
       "!src/**/*.nam"
@@ -86,7 +89,7 @@
     },
     "icon": "build-res/icon.png",
     "portable": {
-      "artifactName": "${productName} ${version} portable ${arch}.${ext}"
+      "artifactName": "${productName} Windows portable ${version} ${arch}.${ext}"
     },
     "nsis": {
       "artifactName": "${productName} Setup ${version} ${arch}.${ext}"
